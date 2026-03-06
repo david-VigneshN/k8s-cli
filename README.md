@@ -1,18 +1,34 @@
 # k8s-cli
 
-A simple Go CLI that connects to your Kubernetes cluster using your local kubeconfig and lists all pods across namespaces.
+An interactive Go CLI for production Kubernetes debugging. It connects to your cluster using local kubeconfig and helps inspect non-running pods and related events.
 
 ## Features
 
-- Uses `client-go` to connect to Kubernetes
-- Reads kubeconfig from `~/.kube/config`
-- Lists all pods in the cluster with namespace and pod name
+- Interactive menu-driven workflow
+- Lists pods across all namespaces that are not in `Running` phase
+- Shows warning events for namespaces that contain non-running pods
+- Shows all events for a namespace you choose
+- Uses `client-go` with kubeconfig from `KUBECONFIG` or fallback `~/.kube/config`
+
+## Menu Options
+
+When you run the CLI, you get:
+
+```text
+=== k8s-cli production debugging ===
+1) List pods that are not Running
+2) Show Warning events in namespaces with non-running pods
+3) Show events for a specific namespace
+4) Exit
+```
 
 ## Prerequisites
 
 - Go 1.25+
 - Access to a Kubernetes cluster
-- Valid kubeconfig at `~/.kube/config`
+- A valid kubeconfig, provided by:
+	- `KUBECONFIG` (if set), or
+	- `~/.kube/config`
 
 ## Run
 
@@ -22,43 +38,36 @@ From the project root:
 go run .
 ```
 
-Example output:
-
-```text
-Found 12 pods
-default my-app-7d9f7b8c5d-abcde
-kube-system coredns-7f89b7bc75-xyz12
-```
-
 ## Build
 
 ```bash
 go build -o k8s-cli .
 ```
 
-## Current Project Structure
+## Example Output
+
+Non-running pod summary:
+
+```text
+Found 2 non-running pod(s):
+NAMESPACE            POD                                      PHASE        ISSUE
+payments             worker-6b5f7b88f8-abc12                 Pending      Unschedulable
+orders               api-7c9f4d6f5f-xyz34                    Failed       Error
+```
+
+Events view:
+
+```text
+TIME                 TYPE     OBJECT                   REASON               SOURCE                         MESSAGE
+2026-03-06 11:04:22  Warning  Pod/worker-6b5f7b88...   FailedScheduling     default-scheduler              0/3 nodes are available...
+```
+
+## Project Structure
 
 ```text
 k8s-cli/
 ├── go.mod
 ├── go.sum
-└── main.go
-```
-
-This is a proper minimal structure for a small single-command Go CLI.
-
-## Suggested Next Structure (When the CLI Grows)
-
-```text
-k8s-cli/
-├── cmd/
-│   └── k8s-cli/
-│       └── main.go
-├── internal/
-│   └── kubernetes/
-├── pkg/
-├── go.mod
+├── main.go
 └── README.md
 ```
-
-You can keep the current layout until you add more commands or reusable packages.
